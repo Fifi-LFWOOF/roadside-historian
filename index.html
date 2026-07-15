@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Roadside Historian</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Source+Serif+4:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#20301f;
+    --ink-soft:#44543f;
+    --paper:#e9e2cc;
+    --paper-deep:#ddd3b4;
+    --card:#f4efe0;
+    --brass:#a9792c;
+    --brass-deep:#7d5a1f;
+    --rust:#8c4a3d;
+    --line:#c3b795;
+    --shadow: rgba(32,48,31,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at top left, rgba(169,121,44,0.08), transparent 55%),
+      var(--paper);
+    color:var(--ink);
+    font-family:'Source Serif 4', serif;
+    min-height:100vh;
+    padding:0 0 40px 0;
+  }
+  .app{max-width:640px;margin:0 auto;padding:22px 18px 0;}
+
+  /* Header */
+  header{
+    display:flex;align-items:baseline;justify-content:space-between;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:14px;margin-bottom:18px;
+  }
+  header h1{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:1.7rem;
+    letter-spacing:0.01em;
+    margin:0;
+  }
+  header h1 em{
+    font-style:italic;
+    font-weight:500;
+    color:var(--brass-deep);
+  }
+  .compass{
+    width:34px;height:34px;flex-shrink:0;
+  }
+
+  /* Tabs styled like ledger tabs */
+  .tabs{display:flex;gap:6px;margin-bottom:18px;}
+  .tab{
+    flex:1;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.72rem;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    text-align:center;
+    padding:10px 6px 9px;
+    background:var(--paper-deep);
+    border:1px solid var(--line);
+    border-bottom:none;
+    border-radius:6px 6px 0 0;
+    cursor:pointer;
+    color:var(--ink-soft);
+    transition:background 0.15s, color 0.15s;
+  }
+  .tab.active{
+    background:var(--card);
+    color:var(--ink);
+    font-weight:600;
+    box-shadow:0 -2px 0 var(--brass) inset;
+  }
+  .panel{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:2px;
+    padding:20px 18px;
+    box-shadow:0 4px 14px var(--shadow);
+    margin-top:-1px;
+  }
+  .panel h2{
+    font-family:'Fraunces', serif;
+    font-size:1.05rem;
+    font-weight:600;
+    margin:0 0 4px;
+  }
+  .sub{
+    font-size:0.85rem;
+    color:var(--ink-soft);
+    margin:0 0 16px;
+    line-height:1.4;
+  }
+
+  label{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.68rem;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--brass-deep);
+    margin:14px 0 5px;
+  }
+  input[type=text]{
+    width:100%;
+    padding:10px 11px;
+    font-family:'Source Serif 4', serif;
+    font-size:0.95rem;
+    border:1px solid var(--line);
+    border-radius:3px;
+    background:#fffdf7;
+    color:var(--ink);
+  }
+  input[type=text]:focus{outline:2px solid var(--brass);outline-offset:1px;}
+
+  .stops{display:flex;flex-direction:column;gap:2px;}
+  .stop-row{display:flex;gap:8px;align-items:center;}
+  .stop-row input{flex:1;}
+  .remove-stop{
+    background:none;border:none;color:var(--rust);cursor:pointer;
+    font-family:'IBM Plex Mono',monospace;font-size:0.75rem;padding:6px;
+  }
+  .add-stop{
+    margin-top:8px;
+    background:none;border:1px dashed var(--line);border-radius:3px;
+    padding:7px 10px;font-family:'IBM Plex Mono',monospace;font-size:0.72rem;
+    color:var(--ink-soft);cursor:pointer;letter-spacing:0.04em;
+  }
+  .add-stop:hover{border-color:var(--brass);color:var(--brass-deep);}
+
+  button.primary{
+    margin-top:18px;
+    width:100%;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    padding:13px 14px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.78rem;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    border-radius:3px;
+    cursor:pointer;
+    transition:background 0.15s;
+  }
+  button.primary:hover{background:var(--brass-deep);}
+  button.primary:disabled{background:var(--line);cursor:wait;color:var(--ink-soft);}
+
+  button.ghost{
+    background:none;border:1px solid var(--ink);color:var(--ink);
+    padding:11px 14px;font-family:'IBM Plex Mono',monospace;font-size:0.75rem;
+    letter-spacing:0.08em;text-transform:uppercase;border-radius:3px;cursor:pointer;
+    width:100%;
+  }
+
+  .status{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.72rem;
+    color:var(--ink-soft);
+    margin-top:12px;
+    min-height:1em;
+  }
+  .status.err{color:var(--rust);}
+
+  /* Waypoint / stamp cards */
+  .results{margin-top:20px;display:flex;flex-direction:column;gap:14px;}
+  .waypoint{
+    position:relative;
+    background:#fffdf7;
+    border:1px solid var(--line);
+    border-radius:2px;
+    padding:16px 16px 14px;
+    box-shadow:0 2px 6px var(--shadow);
+  }
+  .stamp{
+    position:absolute;top:12px;right:12px;
+    width:44px;height:44px;
+    border:2px dotted var(--brass);
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:0.6rem;
+    color:var(--brass-deep);
+    text-align:center;
+    line-height:1.1;
+    transform:rotate(-6deg);
+    flex-shrink:0;
+    background:var(--paper);
+  }
+  .waypoint h3{
+    font-family:'Fraunces', serif;
+    font-size:1.05rem;
+    font-weight:600;
+    margin:0 6px 6px 0;
+    padding-right:52px;
+  }
+  .waypoint .meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.68rem;
+    color:var(--brass-deep);
+    letter-spacing:0.04em;
+    margin-bottom:8px;
+  }
+  .waypoint p{
+    font-size:0.88rem;
+    line-height:1.55;
+    color:var(--ink);
+    margin:0 0 10px;
+  }
+  .waypoint a{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.68rem;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    color:var(--ink);
+    text-decoration:none;
+    border-bottom:1px solid var(--brass);
+  }
+
+  .empty{
+    text-align:center;
+    padding:28px 10px;
+    color:var(--ink-soft);
+    font-size:0.85rem;
+  }
+
+  .ticker{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.7rem;
+    letter-spacing:0.05em;
+    color:var(--ink-soft);
+    border-top:1px dashed var(--line);
+    border-bottom:1px dashed var(--line);
+    padding:8px 0;
+    margin-top:16px;
+    display:flex;justify-content:space-between;
+  }
+  .ticker b{color:var(--ink);}
+
+  footer.note{
+    max-width:640px;margin:26px auto 0;padding:0 18px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.66rem;
+    color:var(--ink-soft);
+    line-height:1.6;
+    text-align:center;
+  }
+
+  @media (prefers-reduced-motion: no-preference){
+    .waypoint{animation:rise 0.35s ease both;}
+    @keyframes rise{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <h1>Roadside <em>Historian</em></h1>
+    <svg class="compass" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="20" cy="20" r="18" fill="none" stroke="#20301f" stroke-width="1.4"/>
+      <polygon points="20,6 24,20 20,34 16,20" fill="#a9792c"/>
+      <circle cx="20" cy="20" r="2.4" fill="#20301f"/>
+    </svg>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="plan">Plan a Trip</div>
+    <div class="tab" data-tab="live">On the Road</div>
+  </div>
+
+  <!-- PLAN PANEL -->
+  <div class="panel" id="panel-plan">
+    <h2>Chart the route</h2>
+    <p class="sub">Enter where you're starting and where you're headed. I'll find historic and architectural sites near the way, ordered start to finish.</p>
+
+    <label for="start">Starting point</label>
+    <input type="text" id="start" placeholder="e.g. Norfolk, Virginia">
+
+    <div id="stops" class="stops"></div>
+    <button class="add-stop" id="addStop" type="button">+ add a stop along the way</button>
+
+    <label for="end">Destination</label>
+    <input type="text" id="end" placeholder="e.g. Charlottesville, Virginia">
+
+    <button class="primary" id="planGo">Find historic sites</button>
+    <div class="status" id="planStatus"></div>
+    <div class="results" id="planResults"></div>
+  </div>
+
+  <!-- LIVE PANEL -->
+  <div class="panel" id="panel-live" style="display:none;">
+    <h2>Track as you go</h2>
+    <p class="sub">Keep this open in a browser tab alongside your maps app. I'll check what's nearby as you move and log new finds — and read them aloud if you'd like.</p>
+    <label style="display:flex;align-items:center;gap:8px;margin:14px 0 4px;cursor:pointer;">
+      <input type="checkbox" id="voiceToggle" checked style="width:16px;height:16px;">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:0.7rem;letter-spacing:0.04em;text-transform:uppercase;color:var(--ink-soft);">Read facts aloud as I pass them</span>
+    </label>
+    <button class="ghost" id="liveToggle">Start tracking</button>
+    <div class="ticker" id="ticker" style="display:none;">
+      <span>Logged: <b id="tickCount">0</b></span>
+      <span id="tickPos">—</span>
+    </div>
+    <div class="status" id="liveStatus"></div>
+    <div class="results" id="liveResults"></div>
+  </div>
+
+</div>
+
+<footer class="note">
+  Historic data via Wikipedia · Geocoding via OpenStreetMap<br>
+  Tip: open this page's link in Safari/Chrome, then "Add to Home Screen" to use it like an app.
+</footer>
+
+<script>
+// ---------- Tab switching ----------
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const which = t.dataset.tab;
+    document.getElementById('panel-plan').style.display = which==='plan' ? 'block':'none';
+    document.getElementById('panel-live').style.display = which==='live' ? 'block':'none';
+  });
+});
+
+// ---------- Add-a-stop rows ----------
+document.getElementById('addStop').addEventListener('click', ()=>{
+  const wrap = document.createElement('div');
+  wrap.className = 'stop-row';
+  wrap.innerHTML = `<input type="text" placeholder="e.g. Richmond, Virginia">
+                     <button class="remove-stop" type="button" title="remove">✕</button>`;
+  wrap.querySelector('.remove-stop').addEventListener('click', ()=>wrap.remove());
+  document.getElementById('stops').appendChild(wrap);
+});
+
+// ---------- Helpers ----------
+async function geocode(place){
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(place)}`;
+  const res = await fetch(url);
+  if(!res.ok) throw new Error('geocode failed');
+  const data = await res.json();
+  if(!data.length) throw new Error(`Couldn't locate "${place}"`);
+  return {lat:parseFloat(data[0].lat), lon:parseFloat(data[0].lon), label:data[0].display_name.split(',')[0]};
+}
+
+function interpolate(a,b,steps){
+  const pts=[];
+  for(let i=0;i<=steps;i++){
+    const f=i/steps;
+    pts.push({lat: a.lat+(b.lat-a.lat)*f, lon: a.lon+(b.lon-a.lon)*f});
+  }
+  return pts;
+}
+
+async function geosearchNear(lat, lon, radiusM, limit=8){
+  const url = `https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}%7C${lon}&gsradius=${radiusM}&gslimit=${limit}&format=json&origin=*`;
+  const res = await fetch(url);
+  const data = await res.json();
+  return (data.query && data.query.geosearch) || [];
+}
+
+async function summaryFor(title){
+  try{
+    const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
+    const res = await fetch(url);
+    if(!res.ok) return null;
+    return await res.json();
+  }catch(e){return null;}
+}
+
+function distanceKm(lat1,lon1,lat2,lon2){
+  const R=6371, dLat=(lat2-lat1)*Math.PI/180, dLon=(lon2-lon1)*Math.PI/180;
+  const a=Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+function stampLabel(dist){
+  if(dist==null) return 'EN\nROUTE';
+  if(dist<0.3) return `${Math.round(dist*1000)} m`;
+  return `${dist.toFixed(1)} km`;
+}
+
+function renderWaypoint(container, item, summary, distKm){
+  const div = document.createElement('div');
+  div.className='waypoint';
+  const extract = summary && summary.extract ? summary.extract : 'No summary available yet — tap through to read more.';
+  const link = summary && summary.content_urls ? summary.content_urls.desktop.page : `https://en.wikipedia.org/?curid=${item.pageid}`;
+  div.innerHTML = `
+    <div class="stamp">${stampLabel(distKm)}</div>
+    <h3>${item.title}</h3>
+    <div class="meta">WAYPOINT · ${item.lat.toFixed(4)}, ${item.lon.toFixed(4)}</div>
+    <p>${extract}</p>
+    <a href="${link}" target="_blank" rel="noopener">Read more →</a>
+  `;
+  container.appendChild(div);
+}
+
+// ---------- Plan a trip ----------
+document.getElementById('planGo').addEventListener('click', async ()=>{
+  const startVal = document.getElementById('start').value.trim();
+  const endVal = document.getElementById('end').value.trim();
+  const stopVals = Array.from(document.querySelectorAll('#stops input')).map(i=>i.value.trim()).filter(Boolean);
+  const statusEl = document.getElementById('planStatus');
+  const resultsEl = document.getElementById('planResults');
+  const btn = document.getElementById('planGo');
+
+  resultsEl.innerHTML = '';
+  if(!startVal || !endVal){
+    statusEl.textContent = 'Please enter both a starting point and a destination.';
+    statusEl.className = 'status err';
+    return;
+  }
+
+  btn.disabled = true;
+  statusEl.className = 'status';
+  statusEl.textContent = 'Locating your route…';
+
+  try{
+    const placeNames = [startVal, ...stopVals, endVal];
+    const points = [];
+    for(const p of placeNames){
+      statusEl.textContent = `Locating "${p}"…`;
+      points.push(await geocode(p));
+    }
+
+    statusEl.textContent = 'Searching for historic sites along the way…';
+    const seen = new Map();
+    for(let i=0;i<points.length-1;i++){
+      const segPts = interpolate(points[i], points[i+1], 4);
+      for(const sp of segPts){
+        const found = await geosearchNear(sp.lat, sp.lon, 9000, 6);
+        found.forEach(f=>{ if(!seen.has(f.pageid)) seen.set(f.pageid, f); });
+      }
+    }
+    // also search tightly right at start/end
+    for(const pt of [points[0], points[points.length-1]]){
+      const found = await geosearchNear(pt.lat, pt.lon, 6000, 6);
+      found.forEach(f=>{ if(!seen.has(f.pageid)) seen.set(f.pageid, f); });
+    }
+
+    const items = Array.from(seen.values());
+    if(items.length===0){
+      statusEl.textContent = 'No historic sites turned up along this route — try a shorter stretch or different stops.';
+      btn.disabled=false;
+      return;
+    }
+
+    statusEl.textContent = `Found ${items.length} — pulling in the stories…`;
+    for(const item of items){
+      const summary = await summaryFor(item.title);
+      renderWaypoint(resultsEl, item, summary, null);
+    }
+    statusEl.textContent = `${items.length} historic stops charted from ${points[0].label} to ${points[points.length-1].label}.`;
+  }catch(err){
+    statusEl.className='status err';
+    statusEl.textContent = err.message || 'Something went wrong finding that route.';
+  }
+  btn.disabled = false;
+});
+
+// ---------- Live tracking ----------
+let watchId = null;
+let lastCheckedPos = null;
+let loggedIds = new Set();
+let liveOn = false;
+
+function haversineMoved(a,b){
+  return distanceKm(a.lat,a.lon,b.lat,b.lon)*1000; // meters
+}
+
+function speakWaypoint(title, summary){
+  if(!('speechSynthesis' in window)) return;
+  if(!document.getElementById('voiceToggle').checked) return;
+  const text = summary && summary.extract
+    ? `Coming up: ${title}. ${summary.extract}`
+    : `Coming up: ${title}.`;
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate = 0.98;
+  utter.pitch = 1.0;
+  speechQueue.push(utter);
+  if(!speechSynthesis.speaking) processSpeechQueue();
+}
+
+let speechQueue = [];
+function processSpeechQueue(){
+  if(speechQueue.length===0) return;
+  const next = speechQueue.shift();
+  next.onend = processSpeechQueue;
+  speechSynthesis.speak(next);
+}
+
+async function checkNearby(lat, lon){
+  const liveResults = document.getElementById('liveResults');
+  const liveStatus = document.getElementById('liveStatus');
+  try{
+    const found = await geosearchNear(lat, lon, 3000, 6);
+    let newCount = 0;
+    for(const item of found){
+      if(loggedIds.has(item.pageid)) continue;
+      loggedIds.add(item.pageid);
+      newCount++;
+      const summary = await summaryFor(item.title);
+      const dist = distanceKm(lat,lon,item.lat,item.lon);
+      renderWaypoint(liveResults, item, summary, dist);
+      speakWaypoint(item.title, summary);
+      document.getElementById('tickCount').textContent = loggedIds.size;
+    }
+    liveStatus.className='status';
+    liveStatus.textContent = newCount>0
+      ? `Found ${newCount} new nearby.`
+      : 'Nothing new nearby — still watching.';
+  }catch(e){
+    liveStatus.className='status err';
+    liveStatus.textContent = 'Could not check nearby sites just now.';
+  }
+}
+
+document.getElementById('liveToggle').addEventListener('click', ()=>{
+  const btn = document.getElementById('liveToggle');
+  const liveStatus = document.getElementById('liveStatus');
+  const ticker = document.getElementById('ticker');
+
+  if(!liveOn){
+    if(!navigator.geolocation){
+      liveStatus.className='status err';
+      liveStatus.textContent = 'This browser does not support location tracking.';
+      return;
+    }
+    liveOn = true;
+    btn.textContent = 'Stop tracking';
+    ticker.style.display='flex';
+    liveStatus.className='status';
+    liveStatus.textContent = 'Getting your location…';
+
+    watchId = navigator.geolocation.watchPosition((pos)=>{
+      const {latitude, longitude} = pos.coords;
+      document.getElementById('tickPos').textContent = `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`;
+      if(!lastCheckedPos || haversineMoved(lastCheckedPos,{lat:latitude,lon:longitude}) > 300){
+        lastCheckedPos = {lat:latitude, lon:longitude};
+        checkNearby(latitude, longitude);
+      }
+    }, (err)=>{
+      liveStatus.className='status err';
+      liveStatus.textContent = 'Location access denied or unavailable — enable location permissions to use tracking.';
+      liveOn=false; btn.textContent='Start tracking';
+    }, {enableHighAccuracy:true, maximumAge:10000, timeout:15000});
+  } else {
+    liveOn = false;
+    if(watchId!==null) navigator.geolocation.clearWatch(watchId);
+    if('speechSynthesis' in window) speechSynthesis.cancel();
+    speechQueue = [];
+    btn.textContent = 'Start tracking';
+    liveStatus.textContent = 'Tracking stopped.';
+  }
+});
+</script>
+</body>
+</html>
